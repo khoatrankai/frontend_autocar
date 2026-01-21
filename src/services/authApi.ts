@@ -2,10 +2,12 @@
 // src/services/authApi.ts
 import axios from "axios";
 import type { LoginDto, RegisterDto, AuthResponse, User } from "../types/auth";
-
+const baseURL =
+  import.meta.env.VITE_API_URL ||
+  "https://quotes-integration-closer-adjusted.trycloudflare.com";
 // 1. Tạo instance axios
 const api = axios.create({
-  baseURL: "http://localhost:3000", // Đổi theo port backend của bạn
+  baseURL: baseURL, // Đổi theo port backend của bạn
   headers: {
     "Content-Type": "application/json",
   },

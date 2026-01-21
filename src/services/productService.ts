@@ -4,14 +4,12 @@ import type { ProductAdvance, ProductFilterParams } from "../types/product";
 import type { ApiResponse, PaginatedResult } from "../types/common"; // Import type vừa tạo
 import axiosClient from "./axiosClient";
 
-const API_URL = "http://localhost:3000";
-
 export const productService = {
   // 1. Lấy danh sách sản phẩm (Có phân trang)
   getProducts: async (
     params: ProductFilterParams,
   ): Promise<ApiResponse<PaginatedResult<ProductAdvance>>> => {
-    const response = await axiosClient.get(`${API_URL}/products/advance`, {
+    const response = await axiosClient.get(`/products/advance`, {
       params,
     });
     return response.data; // Trả về { statusCode, message, data: { data: [], meta: {} } }
@@ -20,32 +18,32 @@ export const productService = {
   // 2. Các hàm lấy Options (Giả sử BE trả về mảng trong data)
   // VD Response: { statusCode: 200, data: [{id: 1, name: 'Samsung'}], ... }
   getCategories: async (): Promise<ApiResponse<any[]>> => {
-    const response = await axiosClient.get(`${API_URL}/categories`);
+    const response = await axiosClient.get(`/categories`);
 
     return response.data;
   },
 
   getSuppliers: async (): Promise<ApiResponse<any[]>> => {
-    const response = await axiosClient.get(`${API_URL}/partners?type=supplier`);
+    const response = await axiosClient.get(`/partners?type=supplier`);
     return response.data?.data;
   },
 
   getBrands: async (): Promise<ApiResponse<string[]>> => {
-    const response = await axiosClient.get(`${API_URL}/products/brands`);
+    const response = await axiosClient.get(`/products/brands`);
     return response.data?.data;
   },
 
   getLocations: async (): Promise<ApiResponse<any[]>> => {
-    const response = await axiosClient.get(`${API_URL}/warehouses`);
+    const response = await axiosClient.get(`/warehouses`);
     return response.data;
   },
   getFilterOptions: async () => {
     // Giả sử bạn có các API này, hoặc 1 API tổng hợp
     const [categories, suppliers, brands, locations] = await Promise.all([
-      axiosClient.get(`${API_URL}/categories`),
-      axiosClient.get(`${API_URL}/partners?type=supplier`),
-      axiosClient.get(`${API_URL}/products/brands`), // API trả về list brand distinct
-      axiosClient.get(`${API_URL}/warehouses`),
+      axiosClient.get(`/categories`),
+      axiosClient.get(`/partners?type=supplier`),
+      axiosClient.get(`/products/brands`), // API trả về list brand distinct
+      axiosClient.get(`/warehouses`),
     ]);
 
     return {
