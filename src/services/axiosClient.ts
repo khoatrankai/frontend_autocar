@@ -1,7 +1,9 @@
 import axios from "axios";
 import queryString from "query-string";
 
-const baseURL = import.meta.env.VITE_API_URL || "http://localhost:3000";
+const baseURL =
+  import.meta.env.VITE_API_URL ||
+  "https://quotes-integration-closer-adjusted.trycloudflare.com";
 const axiosClient = axios.create({
   baseURL: baseURL,
   headers: {
