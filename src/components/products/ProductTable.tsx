@@ -21,6 +21,7 @@ import { useProductStore } from "../../store/useProductStore";
 import { format } from "date-fns";
 import { productService } from "../../services/productService";
 import { toast } from "react-hot-toast";
+import ProductDetailModal from "./ProductDetailModal";
 
 const COLUMN_CONFIG = [
   { key: "image", label: "Hình ảnh", default: true },
@@ -60,7 +61,7 @@ export default function ProductTable() {
       return initial;
     },
   );
-
+  const [viewingProduct, setViewingProduct] = useState<any | null>(null);
   const selectorRef = useRef<HTMLDivElement>(null);
 
   // Reset selection when data changes
@@ -478,12 +479,18 @@ export default function ProductTable() {
                           </td>
                         )}
                         {visibleColumns.sku && (
-                          <td className="p-4 font-medium text-blue-600 cursor-pointer hover:underline">
+                          <td
+                            onClick={() => setViewingProduct(item)} // <--- Thêm sự kiện click
+                            className="p-4 font-medium text-blue-600 cursor-pointer hover:underline"
+                          >
                             {item.sku}
                           </td>
                         )}
                         {visibleColumns.oem_code && (
-                          <td className="p-4 font-medium text-blue-600 cursor-pointer hover:underline">
+                          <td
+                            onClick={() => setViewingProduct(item)} // <--- Thêm sự kiện click
+                            className="p-4 font-medium text-blue-600 cursor-pointer hover:underline"
+                          >
                             {item.oem_code}
                           </td>
                         )}
@@ -592,6 +599,13 @@ export default function ProductTable() {
         isOpen={isExportModalOpen}
         onClose={() => setIsExportModalOpen(false)}
       />
+      {viewingProduct && (
+        <ProductDetailModal
+          isOpen={!!viewingProduct}
+          onClose={() => setViewingProduct(null)}
+          product={viewingProduct}
+        />
+      )}
     </>
   );
 }

@@ -1,4 +1,6 @@
+/* eslint-disable react-hooks/set-state-in-effect */
 import { Link, Outlet, useLocation, useNavigate } from "react-router-dom";
+import { useEffect, useState } from "react"; // Thêm useEffect, useState
 import {
   LayoutDashboard,
   Package,
@@ -14,13 +16,14 @@ import {
   LogOut,
   User,
   KeyRound,
+  Check, // Thêm icon Check
 } from "lucide-react";
 import { ThemeSwitcher } from "../components/shared/ThemeSwitcher";
 import { useAuthStore } from "../store/useAuthStore";
+import { useProductStore } from "../store/useProductStore"; // Import Store
 
 // --- DỮ LIỆU MENU MEGA (Giữ nguyên) ---
 const PRODUCT_MENU = [
-  // ... (Giữ nguyên dữ liệu cũ của bạn)
   {
     title: "Hàng hóa",
     items: [
@@ -51,8 +54,47 @@ export default function MainLayout() {
   const location = useLocation();
   const navigate = useNavigate();
 
-  // 1. Chỉ cần lấy user và logout, không cần state đóng mở menu nữa
   const { user, logout } = useAuthStore();
+
+  // 1. Lấy danh sách kho từ store
+  const { filterOptions } = useProductStore();
+
+  // 2. State lưu chi nhánh đang chọn
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  const [selectedBranch, setSelectedBranch] = useState<any>(null);
+
+  // 3. Logic khởi tạo và đồng bộ LocalStorage
+  useEffect(() => {
+    const locations = filterOptions?.locations || [];
+
+    // Thử lấy từ LocalStorage
+    const savedBranch = localStorage.getItem("selected_branch");
+
+    if (savedBranch) {
+      try {
+        const parsed = JSON.parse(savedBranch);
+        // Kiểm tra xem branch đã lưu có còn tồn tại trong danh sách mới không (optional)
+        setSelectedBranch(parsed);
+      } catch (e) {
+        console.error("Lỗi parse branch từ storage", e);
+      }
+    }
+
+    // Nếu chưa có selectedBranch (hoặc localStorage rỗng) và data đã load xong
+    if (!selectedBranch && locations.length > 0 && !savedBranch) {
+      const defaultBranch = locations[0];
+      setSelectedBranch(defaultBranch);
+      localStorage.setItem("selected_branch", JSON.stringify(defaultBranch));
+    }
+  }, [filterOptions?.locations]); // Chạy lại khi danh sách kho thay đổi
+
+  // 4. Hàm xử lý khi chọn chi nhánh
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  const handleSelectBranch = (branch: any) => {
+    setSelectedBranch(branch);
+    localStorage.setItem("selected_branch", JSON.stringify(branch));
+    // Có thể thêm window.location.reload() nếu cần refresh dữ liệu toàn trang theo kho
+  };
 
   const handleLogout = () => {
     logout();
@@ -71,7 +113,7 @@ export default function MainLayout() {
   return (
     <div className="flex flex-col h-screen bg-muted/30">
       {/* === TOP BAR === */}
-      <header className="flex-none bg-card border-b border-border shadow-sm z-40 relative">
+      <header className="flex-none bg-card border-b border-border shadow-sm z-30 relative">
         <div className="flex justify-between items-center px-4 h-14">
           {/* Logo */}
           <div className="flex items-center gap-2">
@@ -92,11 +134,59 @@ export default function MainLayout() {
               <ThemeSwitcher />
             </div>
 
-            <div className="hidden md:flex items-center gap-1 cursor-pointer hover:text-primary transition-colors">
-              <Store size={18} />
-              <span className="uppercase">Chi nhánh Đà Nẵng</span>
-              <ChevronDown size={14} />
+            {/* --- BRANCH SELECTOR (ĐÃ CHỈNH SỬA) --- */}
+            <div className="relative group h-full flex items-center">
+              <div className="hidden md:flex items-center gap-1 cursor-pointer hover:text-primary transition-colors py-2">
+                <Store size={18} />
+                <span className="uppercase font-semibold max-w-[150px] truncate">
+                  {selectedBranch?.name || "Chọn chi nhánh"}
+                </span>
+                <ChevronDown
+                  size={14}
+                  className="group-hover:rotate-180 transition-transform duration-200"
+                />
+              </div>
+
+              {/* Dropdown Menu Chi Nhánh */}
+              <div
+                className="absolute right-0 top-full mt-0 w-64 bg-white rounded-md shadow-lg border border-gray-200 z-50 overflow-hidden 
+                           invisible opacity-0 translate-y-2 
+                           group-hover:visible group-hover:opacity-100 group-hover:translate-y-0 
+                           transition-all duration-200 ease-in-out"
+              >
+                {/* Cầu nối tàng hình */}
+                <div className="absolute -top-4 left-0 w-full h-4 bg-transparent"></div>
+
+                <div className="px-4 py-2 border-b border-gray-100 bg-gray-50 text-xs font-semibold text-gray-500 uppercase">
+                  Chuyển chi nhánh làm việc
+                </div>
+
+                <div className="max-h-64 overflow-y-auto py-1">
+                  {filterOptions?.locations?.length > 0 ? (
+                    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+                    filterOptions.locations.map((branch: any) => (
+                      <button
+                        key={branch.id}
+                        onClick={() => handleSelectBranch(branch)}
+                        className={`w-full text-left px-4 py-2.5 text-sm flex items-center justify-between group/item hover:bg-blue-50 transition-colors
+                          ${selectedBranch?.id === branch.id ? "text-primary font-bold bg-blue-50/50" : "text-gray-700"}
+                        `}
+                      >
+                        <span className="truncate">{branch.name}</span>
+                        {selectedBranch?.id === branch.id && (
+                          <Check size={16} className="text-primary" />
+                        )}
+                      </button>
+                    ))
+                  ) : (
+                    <div className="px-4 py-3 text-sm text-gray-400 text-center">
+                      Đang tải danh sách...
+                    </div>
+                  )}
+                </div>
+              </div>
             </div>
+            {/* --- END BRANCH SELECTOR --- */}
 
             <div className="flex items-center gap-3 text-muted-foreground border-l border-border pl-4">
               <button className="hover:text-primary transition-colors relative">
@@ -111,7 +201,6 @@ export default function MainLayout() {
               </button>
 
               {/* --- USER MENU (HOVER VERSION) --- */}
-              {/* Thêm class 'group' vào cha và padding-bottom (pb-2) để tạo cầu nối khi rê chuột */}
               <div className="relative group h-full flex items-center">
                 {/* Avatar Button */}
                 <div className="w-8 h-8 rounded-full bg-primary/20 flex items-center justify-center text-primary font-bold cursor-pointer group-hover:bg-primary group-hover:text-white transition-colors select-none">
@@ -121,17 +210,14 @@ export default function MainLayout() {
                 </div>
 
                 {/* Dropdown Content */}
-                {/* Sử dụng CSS để ẩn hiện: invisible/opacity -> visible/opacity */}
                 <div
                   className="absolute right-0 top-full mt-2 w-56 bg-white rounded-md shadow-lg border border-gray-200 z-50 overflow-hidden 
                                 invisible opacity-0 translate-y-2 
                                 group-hover:visible group-hover:opacity-100 group-hover:translate-y-0 
                                 transition-all duration-200 ease-in-out"
                 >
-                  {/* Invisible Bridge: Lớp tàng hình nối Avatar và Menu để chuột không bị lọt khe */}
                   <div className="absolute -top-4 left-0 w-full h-4 bg-transparent"></div>
 
-                  {/* Header thông tin user */}
                   <div className="px-4 py-3 border-b border-gray-100 bg-gray-50">
                     <p className="text-sm font-semibold text-gray-800 truncate">
                       {user?.full_name || "Admin User"}
@@ -144,7 +230,6 @@ export default function MainLayout() {
                     </span>
                   </div>
 
-                  {/* Menu items */}
                   <div className="py-1">
                     <button
                       onClick={() => navigate("/profile")}
@@ -178,14 +263,13 @@ export default function MainLayout() {
       </header>
 
       {/* === NAV BAR (Giữ nguyên) === */}
-      <nav className="flex-none bg-primary text-primary-foreground shadow-md z-25 relative">
+      <nav className="flex-none bg-primary text-primary-foreground shadow-md z-20 relative">
         <div className="flex justify-between items-center px-2 h-12">
           <div className="flex items-center h-full">
             <Link to="/" className={getNavLinkClass("/")}>
               <LayoutDashboard size={18} /> Tổng quan
             </Link>
 
-            {/* ... Các menu khác ... */}
             <div className="group h-full relative flex items-center">
               <Link to="/products" className={getNavLinkClass("/products")}>
                 <Package size={18} /> Hàng hóa{" "}
@@ -194,8 +278,7 @@ export default function MainLayout() {
                   className="mt-0.5 ml-1 transition-transform group-hover:rotate-180"
                 />
               </Link>
-              {/* Mega menu giữ nguyên logic group-hover */}
-              <div className="hidden group-hover:block absolute top-full left-0 w-[600px] bg-card text-card-foreground shadow-2xl rounded-b-md border border-border/20 p-6 animate-in fade-in slide-in-from-top-1 duration-200 z-50">
+              <div className="hidden group-hover:block absolute top-full left-0 w-[600px] bg-card text-card-foreground shadow-2xl rounded-b-md border border-border/20 p-6 animate-in fade-in slide-in-from-top-1 duration-200 z-[60]">
                 <div className="absolute -top-1.5 left-12 w-4 h-4 bg-card rotate-45 border-l border-t border-border/20"></div>
                 <div className="grid grid-cols-3 gap-8">
                   {PRODUCT_MENU.map((section, index) => (

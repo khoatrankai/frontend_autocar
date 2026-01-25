@@ -8,6 +8,9 @@ import AuthPage from "./pages/AuthPage";
 import ProductList from "./pages/ProductList";
 import PublicRoute from "./components/shared/PublicRoute";
 import SupplierList from "./pages/SupplierList";
+import PurchaseOrderList from "./pages/PurchaseOrderList";
+import StockTransferPage from "./pages/StockTransferPage";
+import ReturnPage from "./pages/ReturnPage";
 
 function App() {
   return (
@@ -20,9 +23,22 @@ function App() {
       {/* --- CÁC TRANG CẦN ĐĂNG NHẬP --- */}
       <Route element={<ProtectedRoute />}>
         <Route path="/" element={<MainLayout />}>
+          {/* Trang chủ dashboard (hoặc redirect về products) */}
           <Route index element={<ProductList />} />
-          <Route path="products" element={<ProductList />} />
+
+          {/* NHÓM PRODUCTS */}
+          {/* Dùng path="products" (relative) để gom nhóm */}
+          <Route path="products">
+            <Route index element={<ProductList />} /> {/* URL: /products */}
+            <Route path="transfer" element={<StockTransferPage />} />{" "}
+            {/* URL: /products/transfer */}
+            <Route path="import" element={<PurchaseOrderList />} />{" "}
+            {/* URL: /products/import */}
+            {/* Thêm các route khác vào đây: price-setting, dispose... */}
+          </Route>
+
           <Route path="suppliers" element={<SupplierList />} />
+          <Route path="returns" element={<ReturnPage />} />
         </Route>
       </Route>
 

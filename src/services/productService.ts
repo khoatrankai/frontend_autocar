@@ -111,4 +111,19 @@ export const productService = {
     });
     return response.data;
   },
+
+  getStocks: async (productId: any) => {
+    const response = await axiosClient.get(`/products/stock-card/${productId}`);
+    return response.data?.data;
+  },
+  getInventoryDetails: async (productId: any) => {
+    const response = await axiosClient.get(
+      `/products/inventory-detail/${productId}`,
+    );
+    return response.data?.data;
+  },
+  update: async (productId: any, data: any) => {
+    const response = await axiosClient.put(`/products/${productId}`, data);
+    return response.data?.data;
+  },
 };

@@ -1,5 +1,7 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
+
 /* eslint-disable prefer-const */
+
 // src/components/suppliers/SupplierTable.tsx
 
 import {
@@ -15,29 +17,46 @@ import {
   Loader2,
   Upload,
 } from "lucide-react";
+
 import { useState, useRef, useEffect } from "react";
+
 import { format } from "date-fns";
+
 import { toast } from "react-hot-toast";
 
 // Import Custom Components & Store
+
 import CreateSupplierModal from "./CreateSupplierModal";
+
 import { useSupplierStore } from "../../store/useSupplierStore";
+
 import { supplierService } from "../../services/supplierService";
+
 import ExportSupplierModal from "./modals/ExportSupplierModal";
 
 // Nếu chưa có ExportSupplierModal, bạn có thể comment lại hoặc tạo file tương tự Product
+
 // import ExportSupplierModal from "./modals/ExportSupplierModal";
 
 // --- CẤU HÌNH CỘT CHO NHÀ CUNG CẤP ---
+
 const COLUMN_CONFIG = [
   { key: "code", label: "Mã NCC", default: true },
+
   { key: "name", label: "Tên nhà cung cấp", default: true },
+
   { key: "group_name", label: "Nhóm NCC", default: true },
+
   { key: "contact", label: "Liên hệ (SĐT/Email)", default: true }, // Gộp Phone + Email
+
   { key: "address", label: "Địa chỉ", default: false },
+
   { key: "current_debt", label: "Nợ hiện tại", default: true },
+
   { key: "total_revenue", label: "Tổng mua", default: true },
+
   { key: "status", label: "Trạng thái", default: true },
+
   { key: "created_at", label: "Ngày tạo", default: false },
 ];
 
@@ -46,24 +65,35 @@ export default function SupplierTable() {
     useSupplierStore();
 
   // --- STATE UI ---
+
   const [isCreateModalOpen, setIsCreateModalOpen] = useState(false);
+
   const [isExportModalOpen, setIsExportModalOpen] = useState(false);
+
   const [showColumnSelector, setShowColumnSelector] = useState(false);
+
   const [localSearch, setLocalSearch] = useState(filters.search || "");
 
   // --- STATE SELECTION ---
+
   const [selectedIds, setSelectedIds] = useState<string[]>([]);
+
   const [isDeleting, setIsDeleting] = useState(false);
 
   // --- STATE IMPORT ---
+
   const [isImporting, setIsImporting] = useState(false);
+
   const fileInputRef = useRef<HTMLInputElement>(null);
 
   // Quản lý ẩn/hiện cột
+
   const [visibleColumns, setVisibleColumns] = useState<Record<string, boolean>>(
     () => {
       const initial: Record<string, boolean> = {};
+
       COLUMN_CONFIG.forEach((col) => (initial[col.key] = col.default));
+
       return initial;
     },
   );
@@ -71,12 +101,15 @@ export default function SupplierTable() {
   const selectorRef = useRef<HTMLDivElement>(null);
 
   // Reset selection khi data thay đổi (ví dụ chuyển trang)
+
   useEffect(() => {
     console.log(suppliers);
+
     setSelectedIds([]);
   }, [suppliers]);
 
   // Click outside để đóng column selector
+
   useEffect(() => {
     function handleClickOutside(event: MouseEvent) {
       if (
@@ -86,21 +119,26 @@ export default function SupplierTable() {
         setShowColumnSelector(false);
       }
     }
+
     document.addEventListener("mousedown", handleClickOutside);
+
     return () => document.removeEventListener("mousedown", handleClickOutside);
   }, []);
 
   // Debounce Search
+
   useEffect(() => {
     const timer = setTimeout(() => {
       if (localSearch !== filters.search) {
         setFilters({ search: localSearch, page: 1 });
       }
     }, 500);
+
     return () => clearTimeout(timer);
   }, [localSearch, filters.search, setFilters]);
 
   // --- IMPORT LOGIC ---
+
   const handleImportClick = () => {
     if (fileInputRef.current) {
       fileInputRef.current.click();
@@ -111,36 +149,50 @@ export default function SupplierTable() {
     event: React.ChangeEvent<HTMLInputElement>,
   ) => {
     const file = event.target.files?.[0];
+
     console.log(file);
+
     if (!file) return;
 
     if (!file.name.match(/\.(xlsx|xls)$/)) {
       toast.error("Vui lòng chọn file Excel (.xlsx, .xls)");
+
       return;
     }
 
     setIsImporting(true);
+
     // Giả sử supplierService có hàm importSuppliers tương tự products
+
     // Nếu chưa có, bạn cần thêm vào service
+
     // const importPromise = new Promise((resolve) => setTimeout(resolve, 1000)); // Mock tạm thời
+
     const importPromise = supplierService.importSuppliers(file);
 
     toast
+
       .promise(importPromise, {
         loading: "Đang nhập dữ liệu...",
+
         success: () => {
           fetchSuppliers();
+
           return "Nhập thành công!";
         },
+
         error: "Lỗi khi nhập file",
       })
+
       .finally(() => {
         setIsImporting(false);
+
         if (event.target) event.target.value = "";
       });
   };
 
   // --- SELECTION LOGIC ---
+
   const isAllSelected =
     suppliers.length > 0 && suppliers.every((s) => selectedIds.includes(s.id));
 
@@ -149,10 +201,13 @@ export default function SupplierTable() {
       const newSelected = selectedIds.filter(
         (id) => !suppliers.find((s) => s.id === id),
       );
+
       setSelectedIds(newSelected);
     } else {
       const newIds = suppliers.map((s) => s.id);
+
       const uniqueIds = Array.from(new Set([...selectedIds, ...newIds]));
+
       setSelectedIds(uniqueIds);
     }
   };
@@ -166,8 +221,10 @@ export default function SupplierTable() {
   };
 
   // --- DELETE LOGIC ---
+
   const handleDeleteSelected = async () => {
     if (selectedIds.length === 0) return;
+
     if (
       !window.confirm(
         `Bạn có chắc chắn muốn xóa ${selectedIds.length} nhà cung cấp đã chọn?`,
@@ -175,14 +232,20 @@ export default function SupplierTable() {
     ) {
       return;
     }
+
     setIsDeleting(true);
+
     try {
       await supplierService.deleteMany(selectedIds);
+
       toast.success(`Đã xóa ${selectedIds.length} nhà cung cấp`);
+
       setSelectedIds([]);
+
       fetchSuppliers();
     } catch (error: any) {
       const msg = error.response?.data?.message || "Xóa thất bại";
+
       toast.error(typeof msg === "string" ? msg : "Lỗi khi xóa");
     } finally {
       setIsDeleting(false);
@@ -190,6 +253,7 @@ export default function SupplierTable() {
   };
 
   // --- FORMATTERS ---
+
   const toggleColumn = (key: string) => {
     setVisibleColumns((prev) => ({ ...prev, [key]: !prev[key] }));
   };
@@ -197,6 +261,7 @@ export default function SupplierTable() {
   const formatMoney = (amount: number) =>
     new Intl.NumberFormat("vi-VN", {
       style: "currency",
+
       currency: "VND",
     }).format(amount);
 
@@ -209,7 +274,9 @@ export default function SupplierTable() {
   };
 
   // --- PAGINATION ---
+
   const totalPages = Math.ceil(total / filters.limit);
+
   const currentPage = filters.page;
 
   const handlePageChange = (newPage: number) => {
@@ -220,11 +287,15 @@ export default function SupplierTable() {
 
   const renderPaginationButtons = () => {
     const buttons = [];
+
     let startPage = Math.max(1, currentPage - 2);
+
     let endPage = Math.min(totalPages, startPage + 4);
+
     if (endPage - startPage < 4) {
       startPage = Math.max(1, endPage - 4);
     }
+
     for (let i = startPage; i <= endPage; i++) {
       buttons.push(
         <button
@@ -240,6 +311,7 @@ export default function SupplierTable() {
         </button>,
       );
     }
+
     return buttons;
   };
 
@@ -247,6 +319,7 @@ export default function SupplierTable() {
     <>
       <div className="flex-1 flex flex-col h-full bg-[#f0f2f5] overflow-hidden">
         {/* --- INPUT FILE ẨN --- */}
+
         <input
           type="file"
           ref={fileInputRef}
@@ -256,6 +329,7 @@ export default function SupplierTable() {
         />
 
         {/* --- ACTION BAR --- */}
+
         <div className="p-4 flex flex-col sm:flex-row gap-4 justify-between items-center bg-white shadow-sm z-10">
           <div className="relative w-full sm:w-96">
             <input
@@ -265,6 +339,7 @@ export default function SupplierTable() {
               onChange={(e) => setLocalSearch(e.target.value)}
               className="w-full pl-10 pr-4 py-2 rounded border border-gray-300 focus:ring-1 focus:ring-blue-500 focus:border-blue-500 outline-none text-sm transition-all"
             />
+
             <Search
               className="absolute left-3 top-2.5 text-gray-400"
               size={18}
@@ -273,6 +348,7 @@ export default function SupplierTable() {
 
           <div className="flex gap-2 items-center">
             {/* --- DELETE BUTTON --- */}
+
             {selectedIds.length > 0 && (
               <button
                 onClick={handleDeleteSelected}
@@ -284,6 +360,7 @@ export default function SupplierTable() {
                 ) : (
                   <Trash2 size={16} />
                 )}
+
                 <span>Xóa ({selectedIds.length})</span>
               </button>
             )}
@@ -306,6 +383,7 @@ export default function SupplierTable() {
               ) : (
                 <Upload size={16} />
               )}
+
               <span className="hidden sm:inline">
                 {isImporting ? "Đang nhập..." : "Import"}
               </span>
@@ -320,6 +398,7 @@ export default function SupplierTable() {
             </button>
 
             {/* Column Selector Toggle */}
+
             <div className="relative" ref={selectorRef}>
               <button
                 onClick={() => setShowColumnSelector(!showColumnSelector)}
@@ -335,6 +414,7 @@ export default function SupplierTable() {
                   <div className="text-xs font-bold text-gray-500 mb-2 px-2">
                     HIỂN THỊ CỘT
                   </div>
+
                   <div className="max-h-64 overflow-y-auto space-y-1">
                     {COLUMN_CONFIG.map((col) => (
                       <label
@@ -347,6 +427,7 @@ export default function SupplierTable() {
                           onChange={() => toggleColumn(col.key)}
                           className="w-4 h-4 accent-blue-600 rounded border-gray-300"
                         />
+
                         <span className="text-sm text-gray-700">
                           {col.label}
                         </span>
@@ -364,6 +445,7 @@ export default function SupplierTable() {
         </div>
 
         {/* --- TABLE CONTENT --- */}
+
         <div className="flex-1 overflow-auto p-4 flex flex-col">
           <div className="border border-gray-200 rounded bg-white shadow-sm flex-1 flex flex-col">
             <div className="overflow-auto flex-1 relative">
@@ -384,6 +466,7 @@ export default function SupplierTable() {
                         onChange={handleSelectAll}
                       />
                     </th>
+
                     <th className="p-4 w-10 text-center">
                       <Star size={14} />
                     </th>
@@ -393,39 +476,47 @@ export default function SupplierTable() {
                         Mã NCC
                       </th>
                     )}
+
                     {visibleColumns.name && (
                       <th className="p-4 font-semibold text-gray-600">
                         Tên NCC
                       </th>
                     )}
+
                     {visibleColumns.group_name && (
                       <th className="p-4 font-semibold text-gray-600">Nhóm</th>
                     )}
+
                     {visibleColumns.contact && (
                       <th className="p-4 font-semibold text-gray-600">
                         Liên hệ
                       </th>
                     )}
+
                     {visibleColumns.address && (
                       <th className="p-4 font-semibold text-gray-600">
                         Địa chỉ
                       </th>
                     )}
+
                     {visibleColumns.current_debt && (
                       <th className="p-4 font-semibold text-gray-600 text-right">
                         Nợ
                       </th>
                     )}
+
                     {visibleColumns.total_revenue && (
                       <th className="p-4 font-semibold text-gray-600 text-right">
                         Tổng mua
                       </th>
                     )}
+
                     {visibleColumns.status && (
                       <th className="p-4 font-semibold text-gray-600 text-center">
                         Trạng thái
                       </th>
                     )}
+
                     {visibleColumns.created_at && (
                       <th className="p-4 font-semibold text-gray-600 text-right">
                         Ngày tạo
@@ -433,6 +524,7 @@ export default function SupplierTable() {
                     )}
                   </tr>
                 </thead>
+
                 <tbody className="divide-y divide-gray-100">
                   {suppliers.length > 0 ? (
                     suppliers.map((item) => (
@@ -450,6 +542,7 @@ export default function SupplierTable() {
                             onChange={() => handleSelectOne(item.id)}
                           />
                         </td>
+
                         <td className="p-4 text-center">
                           <Star
                             size={16}
@@ -478,6 +571,7 @@ export default function SupplierTable() {
                         {visibleColumns.contact && (
                           <td className="p-4 text-gray-600 text-xs">
                             <div className="font-medium">{item.phone}</div>
+
                             <div className="text-gray-400">{item.email}</div>
                           </td>
                         )}
@@ -545,6 +639,7 @@ export default function SupplierTable() {
             </div>
 
             {/* --- PAGINATION FOOTER --- */}
+
             {total > 0 && (
               <div className="p-4 border-t border-gray-200 bg-gray-50 flex flex-col sm:flex-row justify-between items-center gap-4 text-sm">
                 <div className="text-gray-600">
@@ -552,6 +647,7 @@ export default function SupplierTable() {
                   <b>{Math.min(currentPage * filters.limit, total)}</b> trên
                   tổng số <b>{total}</b> nhà cung cấp
                 </div>
+
                 <div className="flex items-center gap-1">
                   <button
                     onClick={() => handlePageChange(currentPage - 1)}
@@ -560,7 +656,9 @@ export default function SupplierTable() {
                   >
                     <ChevronLeft size={16} />
                   </button>
+
                   {renderPaginationButtons()}
+
                   <button
                     onClick={() => handlePageChange(currentPage + 1)}
                     disabled={currentPage === totalPages}
